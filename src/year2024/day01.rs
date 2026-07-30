@@ -1,7 +1,7 @@
 //! Day 01 — Historian Hysteria.
 
 use aoc_parse::{parser, prelude::*};
-use mckey_lib::{Answer, Day, DayMeta, DayRunner, ExpectedResult, SampleTest};
+use mckey_lib::{Answer, Day, DayMeta, ExpectedResult, SampleTest};
 use std::collections::HashMap;
 
 /// 2024 day 1 solution.
@@ -70,12 +70,6 @@ impl Day for Day01 {
             .sum();
         Some(score.into())
     }
-}
-
-/// Standalone entry for this day.
-#[allow(dead_code)]
-fn run_standalone() {
-    DayRunner::new().run_and_print(&Day01);
 }
 
 #[cfg(test)]

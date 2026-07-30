@@ -41,17 +41,22 @@ aoc_rust/
 ```powershell
 cargo build
 cargo test
-cargo run                 # сводка по зарегистрированным дням
-cargo test -p mckey-lib   # тесты библиотеки
-cargo test -p aoc_rust    # unit-тесты решений
+cargo run                 # сводка по дням default year (2024)
+cargo run -- 2024         # сводка по 2024
+cargo run -- 1            # один день default year
+cargo run -- 2024 1       # Day 01 of 2024 (sample + real input)
+cargo test -p mckey-lib
+cargo test -p aoc_rust
 ```
 
 Скрипты:
 
 ```powershell
-.\cli\run.bat
+.\cli\run.bat             # = cargo run
+.\cli\run.bat 2024 1      # = cargo run -- 2024 1
 .\cli\test.bat
-.\cli\day.bat 2024 01     # запуск одного дня (через cargo test / future binary)
+.\cli\day.bat 1           # один день (default year)
+.\cli\day.bat 2024 1      # year + day
 ```
 
 ## Добавление нового дня
