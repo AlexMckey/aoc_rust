@@ -4,9 +4,9 @@ use super::status::Status;
 use crate::console::{style_by_memory, style_by_time, visible_length, AnsiStyle};
 
 /// Default visible width of the time field inside `[ time | memory ]`.
-const TIME_WIDTH: usize = 6;
+const TIME_WIDTH: usize = 5;
 /// Default visible width of the memory field inside `[ time | memory ]`.
-const MEMORY_WIDTH: usize = 9;
+const MEMORY_WIDTH: usize = 6;
 
 /// Formats milliseconds as `ms`, `s`, or `m` (unpadded, uncolored).
 pub fn format_time(ms: u128) -> String {
@@ -75,15 +75,34 @@ pub fn status_mark(status: Status) -> String {
 }
 
 /// Colored, fixed-width time field (value right-aligned, unit on the right).
+///
+/// Chooses precision so `value + unit` fits in `time_width` (default 5 → `1.23s`, `12.5s`).
 fn format_time_colored(ms: u128, time_width: usize) -> String {
     let (value, unit) = if ms < 1 {
         ("<1".to_string(), "ms")
     } else if ms < 1000 {
         (ms.to_string(), "ms")
     } else if ms < 60_000 {
-        (format!("{:.2}", ms as f64 / 1000.0), "s")
+        let s = ms as f64 / 1000.0;
+        // Fit into width 5 with unit "s": 0.01–9.99 → 2dp, 10–99.9 → 1dp, else integer.
+        let v = if s < 10.0 {
+            format!("{s:.2}")
+        } else if s < 100.0 {
+            format!("{s:.1}")
+        } else {
+            format!("{s:.0}")
+        };
+        (v, "s")
     } else {
-        (format!("{:.2}", ms as f64 / 60_000.0), "m")
+        let m = ms as f64 / 60_000.0;
+        let v = if m < 10.0 {
+            format!("{m:.2}")
+        } else if m < 100.0 {
+            format!("{m:.1}")
+        } else {
+            format!("{m:.0}")
+        };
+        (v, "m")
     };
 
     let style = style_by_time(ms);
@@ -95,13 +114,30 @@ fn format_time_colored(ms: u128, time_width: usize) -> String {
 }
 
 /// Colored, fixed-width memory field (value right-aligned, unit on the right).
+///
+/// Chooses precision so `value + unit` fits in `memory_width` (default 6 → `1.22MB`).
 fn format_memory_colored(mb: f64, memory_width: usize) -> String {
     let (value, unit) = if mb < 1.0 {
         (format!("{:.0}", (mb * 1024.0).max(0.0)), "KB")
     } else if mb < 1024.0 {
-        (format!("{mb:.2}"), "MB")
+        let v = if mb < 10.0 {
+            format!("{mb:.2}")
+        } else if mb < 100.0 {
+            format!("{mb:.1}")
+        } else {
+            format!("{mb:.0}")
+        };
+        (v, "MB")
     } else {
-        (format!("{:.2}", mb / 1024.0), "GB")
+        let gb = mb / 1024.0;
+        let v = if gb < 10.0 {
+            format!("{gb:.2}")
+        } else if gb < 100.0 {
+            format!("{gb:.1}")
+        } else {
+            format!("{gb:.0}")
+        };
+        (v, "GB")
     };
 
     let style = style_by_memory(mb);
@@ -115,9 +151,9 @@ fn format_memory_colored(mb: f64, memory_width: usize) -> String {
 ///
 /// Example (visible columns):
 /// ```text
-/// [   <1ms |      0KB ]
-/// [    4ms |      0KB ]
-/// [ 12.50s |   1.22MB ]
+/// [  <1ms |    0KB ]
+/// [   4ms |    0KB ]
+/// [ 1.25s | 1.22MB ]
 /// ```
 pub fn format_performance(time_ms: u128, memory_mb: f64) -> String {
     let time = format_time_colored(time_ms, TIME_WIDTH);
