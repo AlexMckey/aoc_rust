@@ -6,4 +6,3 @@ description = "Reusable Advent of Code helpers: puzzle runner, parsing, geometry
 
 [dependencies]
 aoc-parse = "0.2.18"
-regex = "1"

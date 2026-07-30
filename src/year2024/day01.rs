@@ -1,24 +1,19 @@
 //! Day 01 — Historian Hysteria.
 
-use mckey_lib::{
-    Answer, Day, DayMeta, DayRunner, ExpectedResult, ParseInput, SampleTest,
-};
+use aoc_parse::{parser, prelude::*};
+use mckey_lib::{Answer, Day, DayMeta, DayRunner, ExpectedResult, SampleTest};
 use std::collections::HashMap;
 
 /// 2024 day 1 solution.
 pub struct Day01;
 
 impl Day01 {
-    /// Parses paired location IDs into two columns.
+    /// Parses paired location IDs into two columns via `aoc-parse`.
     fn parse_input(input: &str) -> (Vec<i32>, Vec<i32>) {
-        let nums = input.all_ints();
-        let mut left = Vec::with_capacity(nums.len() / 2);
-        let mut right = Vec::with_capacity(nums.len() / 2);
-        for chunk in nums.chunks_exact(2) {
-            left.push(chunk[0]);
-            right.push(chunk[1]);
-        }
-        (left, right)
+        // `" "+` yields a throwaway Vec; map named fields into a 2-tuple.
+        let p = parser!(lines(left:i32 " "+ right:i32 => (left, right)));
+        let pairs = p.parse(input).expect("day01 input");
+        pairs.into_iter().unzip()
     }
 }
 
@@ -77,8 +72,7 @@ impl Day for Day01 {
     }
 }
 
-/// Standalone entry for this day: `cargo run --bin day01` is not required;
-/// call from tests or a dedicated binary if needed.
+/// Standalone entry for this day.
 #[allow(dead_code)]
 fn run_standalone() {
     DayRunner::new().run_and_print(&Day01);

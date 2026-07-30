@@ -29,6 +29,7 @@ dependencies = [
 name = "aoc_rust"
 version = "0.1.0"
 dependencies = [
+ "aoc-parse",
  "mckey-lib",
 ]
 
@@ -49,7 +50,6 @@ name = "mckey-lib"
 version = "0.1.0"
 dependencies = [
  "aoc-parse",
- "regex",
 ]
 
 [[package]]

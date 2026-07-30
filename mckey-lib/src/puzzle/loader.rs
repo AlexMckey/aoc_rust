@@ -55,6 +55,8 @@ impl FileLoader {
     }
 
     /// Reads and trims the puzzle input for the given year/day.
+    ///
+    /// Normalizes Windows CRLF to `\n` so `aoc-parse` line patterns match cleanly.
     pub fn load_input(&self, year: u32, day: u32) -> io::Result<String> {
         let path = self.input_path(year, day);
         let text = fs::read_to_string(&path).map_err(|err| {
@@ -63,6 +65,10 @@ impl FileLoader {
                 format!("Input file not found: {} ({err})", path.display()),
             )
         })?;
-        Ok(text.trim().to_string())
+        Ok(text
+            .replace("\r\n", "\n")
+            .replace('\r', "\n")
+            .trim()
+            .to_string())
     }
 }

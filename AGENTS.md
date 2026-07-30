@@ -14,7 +14,7 @@ Rust-workspace для решения задач [Advent of Code](https://advento
 
 - Rust 1.97+ (edition 2024)
 - Cargo workspace
-- `regex`, `aoc-parse` (в `mckey-lib`)
+- [`aoc-parse`](https://docs.rs/aoc-parse) — парсинг puzzle input
 
 UTF-8 для исходников и документации.
 
@@ -28,7 +28,6 @@ aoc_rust/
 ├── mckey-lib/          # shared library
 │   └── src/
 │       ├── console/    # ANSI-цвета
-│       ├── parse/      # all_ints, as_lines, as_blocks, ...
 │       └── puzzle/     # Day, DayRunner, FileLoader, OutputFormatter
 └── src/
     ├── main.rs         # entry: run year summary
@@ -106,11 +105,18 @@ impl Day for Day02 {
 - `run_year(year, days)` — сводная таблица
 - `FileLoader` — чтение входов
 
-### Parse helpers
+### Парсинг input
 
-- `all_ints` / `all_longs`
-- `as_lines` / `as_blocks` / `as_ints` / `as_longs`
-- trait `ParseInput` для `&str` / `String`
+Используй **`aoc-parse`** (реэкспорт: `mckey_lib::aoc_parse`):
+
+```rust
+use aoc_parse::{parser, prelude::*};
+
+let p = parser!(lines(i32 " "+ i32));
+let pairs: Vec<(i32, i32)> = p.parse(input).unwrap();
+```
+
+Типичные паттерны: `lines(...)`, `section(...)`, `repeat_sep(...)`, `u64 "x" u64`, `string(alpha+)`.
 
 ### Статусы
 
