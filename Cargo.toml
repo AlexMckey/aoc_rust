@@ -1,0 +1,11 @@
+[workspace]
+members = [".", "mckey-lib"]
+resolver = "2"
+
+[package]
+name = "aoc_rust"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+mckey-lib = { path = "mckey-lib" }
