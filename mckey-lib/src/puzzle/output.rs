@@ -1,6 +1,8 @@
 //! Pretty-printed day and year run output.
 
-use super::formatting::{format_performance, format_time, status_mark};
+use super::formatting::{
+    format_performance, format_time, pad_center, pad_right, status_mark,
+};
 use super::result::{PartResult, RunResult};
 use super::status::{SolError, Status};
 use crate::console::AnsiStyle;
@@ -54,6 +56,7 @@ impl OutputFormatter {
             day.title.blue().bold()
         );
 
+        // Indent matches `"  " + "[V]" + " "` so the performance `[` lines up with parts.
         println!(
             "      {} {}",
             "Load  :".purple(),
@@ -118,19 +121,25 @@ impl OutputFormatter {
         );
         println!();
 
+        // Column widths are visible (ANSI-stripped) character counts.
+        let widths = [3usize, 4, 22, 7, 10, 12, 12];
+        let headers = ["Day", "Alt", "Title", "Correct", "Total Time", "Part1", "Part2"];
+        let header_cells: Vec<String> = headers
+            .iter()
+            .zip(widths)
+            .map(|(h, w)| pad_center(h, w))
+            .collect();
         println!(
-            "| {:^3} | {:^4} | {:<22} | {:^7} | {:^10} | {:^12} | {:^12} |",
-            "Day", "Alt", "Title", "Correct", "Total Time", "Part1", "Part2"
+            "| {} |",
+            header_cells.join(" | ")
         );
         println!(
-            "|{}|{}|{}|{}|{}|{}|{}|",
-            "-".repeat(5),
-            "-".repeat(6),
-            "-".repeat(24),
-            "-".repeat(9),
-            "-".repeat(12),
-            "-".repeat(14),
-            "-".repeat(14)
+            "|{}|",
+            widths
+                .iter()
+                .map(|w| "-".repeat(w + 2))
+                .collect::<Vec<_>>()
+                .join("|")
         );
 
         for result in results {
@@ -160,16 +169,16 @@ impl OutputFormatter {
             };
             let alt = day.alt.clone().unwrap_or_default();
 
-            println!(
-                "| {:^3} | {:^4} | {:<22} | {:^7} | {:^10} | {:^12} | {:^12} |",
-                format!("{:02}", day.day),
-                alt,
-                day.title,
-                correct,
-                format_time(total_time),
-                part1,
-                part2
-            );
+            let cells = [
+                pad_center(&format!("{:02}", day.day), widths[0]),
+                pad_center(&alt, widths[1]),
+                pad_right(&day.title, widths[2]),
+                pad_center(&correct, widths[3]),
+                pad_center(&format_time(total_time), widths[4]),
+                pad_center(&part1.green().bold(), widths[5]),
+                pad_center(&part2.green().bold(), widths[6]),
+            ];
+            println!("| {} |", cells.join(" | "));
         }
     }
 
@@ -196,6 +205,7 @@ impl OutputFormatter {
             .as_ref()
             .map(|a| a.to_string().bright_green().bold())
             .unwrap_or_else(|| "unsolved".bright_white().bold());
+        // `"  [V] Part 1: "` is the same prefix width as `"      Load  : "`.
         println!(
             "  {mark} {} {perf} -> {result}",
             format!("Part {}:", part.part).purple()
