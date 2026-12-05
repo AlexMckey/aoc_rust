@@ -3,12 +3,14 @@
 /// Outcome status of a part or test.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
-    /// Result matches expected value, or no expected value was provided.
+    /// Result matches the configured expected value.
     Verified,
     /// Result differs from expected value.
     Failed,
     /// Part returned `None` (not solved yet).
     Unsolved,
+    /// Part returned a value, but no expected answer is configured.
+    Unknown,
     /// Runtime failure or timeout.
     Error,
 }

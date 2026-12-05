@@ -1,0 +1,7 @@
+error: #[format] for Soft: unbounded field 'text' must be followed by a non-empty literal, not ~ (move optional whitespace after a mandatory literal, or use a Layer-3 parser)
+ --> tests/ui/unbounded_tilde.rs:3:10
+  |
+3 | #[derive(Parse)]
+  |          ^^^^^
+  |
+  = note: this error originates in the derive macro `Parse` (in Nightly builds, run with -Z macro-backtrace for more info)

@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "mckey-lib"]
+members = [".", "mckey-lib", "mckey-parse-derive"]
 resolver = "2"
 
 [package]
@@ -10,3 +10,5 @@ edition = "2024"
 [dependencies]
 aoc-parse = "0.2.18"
 mckey-lib = { path = "mckey-lib" }
+regex = "1"
+itertools = "0.15.0"

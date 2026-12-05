@@ -8,7 +8,9 @@ use std::path::{Path, PathBuf};
 /// Resolves the default AoC root directory based on OS.
 pub fn default_aoc_root() -> PathBuf {
     if cfg!(target_os = "linux") {
-        let home = env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+        let home = env::var_os("HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("."));
         home.join("Devs").join("AoC")
     } else {
         PathBuf::from(r"d:\YandexDisk\Devs\AoC")

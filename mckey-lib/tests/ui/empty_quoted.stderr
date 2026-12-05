@@ -1,0 +1,7 @@
+error: empty quoted separator (use :glued)
+ --> tests/ui/empty_quoted.rs:3:10
+  |
+3 | #[derive(Parse)]
+  |          ^^^^^
+  |
+  = note: this error originates in the derive macro `Parse` (in Nightly builds, run with -Z macro-backtrace for more info)

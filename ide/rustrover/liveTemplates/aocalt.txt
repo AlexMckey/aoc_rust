@@ -1,0 +1,48 @@
+// aocalt — day + alt from filename day02filter.rs
+// NO intermediate vars (RustRover only lists $VARS$ from template text)
+//
+// Fill: YEAR, TITLE
+// File: day + DD + alt + .rs  e.g. day02filter.rs
+// Add entry::<DayNNAlt>() in year{YYYY}.rs
+
+//! Day $DAY_NUM$ — $TITLE$ (alt "$ALT$").
+
+use mckey_lib::{Answer, DayMeta, Expected, SampleTest, Solution};
+
+pub struct $NAME$;
+
+#[test]
+fn run() {
+    mckey_lib::run::<$NAME$>();
+}
+
+impl Solution for $NAME$ {
+    type Parsed = ();
+
+    const META: DayMeta = DayMeta {
+        year: $YEAR$,
+        day: $DAY_NUM$,
+        title: "$TITLE$",
+        alt: Some("$ALT$"),
+    };
+
+    const EXPECTED: Expected = Expected::NONE;
+
+    fn samples() -> Vec<SampleTest> {
+        vec![]
+    }
+
+    fn parse(input: &str) -> Self::Parsed {
+        let _ = input;
+    }
+
+    fn part1(data: &Self::Parsed) -> Option<Answer> {
+        let _ = data;
+        None
+    }
+
+    fn part2(data: &Self::Parsed) -> Option<Answer> {
+        let _ = data;
+        None
+    }
+}

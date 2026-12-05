@@ -1,0 +1,5 @@
+error: enum singleton 'Empty' #[format] must consume at least one literal character
+ --> tests/ui/empty_singleton_fmt.rs:6:5
+  |
+6 |     Empty,
+  |     ^^^^^

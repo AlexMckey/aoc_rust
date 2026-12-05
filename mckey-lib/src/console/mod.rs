@@ -145,26 +145,30 @@ impl AnsiStyle for String {
     }
 }
 
-/// Styles a string with a color chosen by elapsed time.
+/// Styles a string with a color chosen by elapsed time (Rust/AoC scale).
+///
+/// - green: under 50 ms — typical day / part
+/// - yellow: under 500 ms — noticeable
+/// - red: 500 ms and above — slow for Rust AoC
 pub fn style_by_time(ms: u128) -> fn(&str) -> String {
-    if ms < 100 {
+    if ms < 50 {
         |s| s.green()
-    } else if ms < 1000 {
-        |s| s.bright_black()
-    } else if ms < 10_000 {
+    } else if ms < 500 {
         |s| s.yellow()
     } else {
         |s| s.red()
     }
 }
 
-/// Styles a string by approximate memory usage in megabytes.
+/// Styles a string by peak heap growth in megabytes (Rust/AoC scale).
+///
+/// - green: under 5 MB — input + ordinary structures
+/// - yellow: under 50 MB — dense grids / memo
+/// - red: 50 MB and above — unusual for AoC
 pub fn style_by_memory(mb: f64) -> fn(&str) -> String {
-    if mb < 10.0 {
+    if mb < 5.0 {
         |s| s.green()
-    } else if mb < 100.0 {
-        |s| s.bright_black()
-    } else if mb < 500.0 {
+    } else if mb < 50.0 {
         |s| s.yellow()
     } else {
         |s| s.red()

@@ -1,0 +1,56 @@
+// aocday — NO groovyScript (broken empty on RR-262)
+//
+// 1) Create file day03.rs  (name matters)
+// 2) Type aocday + Tab
+// 3) Fill YEAR, TITLE only
+// 4) Add entry::<DayNN>() in year{YYYY}.rs
+//
+// Edit Variables:
+//   YEAR  default "2024"  stop
+//   TITLE default "Title" stop
+//   NAME  expression: capitalize(fileNameWithoutExtension())
+//         default "Day01"  Skip=yes
+//   DAY   expression: regularExpression(fileNameWithoutExtension(), "^day0*", "")
+//         default "1"      Skip=yes
+
+//! Day $DAY$ — $TITLE$.
+
+use mckey_lib::{Answer, DayMeta, Expected, SampleTest, Solution};
+
+pub struct $NAME$;
+
+#[test]
+fn run() {
+    mckey_lib::run::<$NAME$>();
+}
+
+impl Solution for $NAME$ {
+    type Parsed = ();
+
+    const META: DayMeta = DayMeta {
+        year: $YEAR$,
+        day: $DAY$,
+        title: "$TITLE$",
+        alt: None,
+    };
+
+    const EXPECTED: Expected = Expected::NONE;
+
+    fn samples() -> Vec<SampleTest> {
+        vec![]
+    }
+
+    fn parse(input: &str) -> Self::Parsed {
+        let _ = input;
+    }
+
+    fn part1(data: &Self::Parsed) -> Option<Answer> {
+        let _ = data;
+        None
+    }
+
+    fn part2(data: &Self::Parsed) -> Option<Answer> {
+        let _ = data;
+        None
+    }
+}

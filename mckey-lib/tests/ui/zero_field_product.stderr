@@ -1,0 +1,5 @@
+error: Cannot materialize enum singleton 'Ping'. Use `Ping`, not `Ping()`.
+ --> tests/ui/zero_field_product.rs:5:5
+  |
+5 |     Ping(),
+  |     ^^^^

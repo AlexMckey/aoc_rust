@@ -1,36 +1,55 @@
 //! Day 01 — Historian Hysteria.
 
-use aoc_parse::{parser, prelude::*};
-use mckey_lib::{Answer, Day, DayMeta, ExpectedResult, SampleTest};
+use mckey_lib::prelude::*;
 use std::collections::HashMap;
 
 /// 2024 day 1 solution.
 pub struct Day01;
 
-impl Day01 {
-    /// Parses paired location IDs into two columns via `aoc-parse`.
-    fn parse_input(input: &str) -> (Vec<i32>, Vec<i32>) {
-        // `" "+` yields a throwaway Vec; map named fields into a 2-tuple.
-        let p = parser!(lines(left:i32 " "+ right:i32 => (left, right)));
-        let pairs = p.parse(input).expect("day01 input");
-        pairs.into_iter().unzip()
-    }
+#[test]
+fn run() {
+    mckey_lib::run::<Day01>();
 }
 
-impl Day for Day01 {
-    /// Returns day metadata.
-    fn meta(&self) -> DayMeta {
-        DayMeta::new(2024, 1, "Historian Hysteria")
+impl Solution for Day01 {
+    type Parsed = Vec<(i32, i32)>;
+
+    const META: DayMeta = DayMeta {
+        year: 2024,
+        day: 1,
+        title: "Historian Hysteria",
+        alt: None,
+    };
+
+    /// Total distance between sorted left/right lists.
+    fn part1(data: &Self::Parsed) -> Option<Answer> {
+        let (mut left, mut right): (Vec<i32>, Vec<i32>) = data.iter().copied().unzip();
+        left.sort_unstable();
+        right.sort_unstable();
+        left.into_iter()
+            .zip(right)
+            .map(|(a, b)| (a - b).unsigned_abs() as i64)
+            .sum::<i64>()
+            .answer()
     }
 
-    /// Known answers for the real puzzle input.
-    fn expected(&self) -> ExpectedResult {
-        ExpectedResult::new(1_151_792_i64, 21_790_168_i64)
+    /// Similarity score: sum of left IDs weighted by right-side frequency.
+    fn part2(data: &Self::Parsed) -> Option<Answer> {
+        let (left, right): (Vec<i32>, Vec<i32>) = data.iter().copied().unzip();
+        let mut counts: HashMap<i32, i64> = HashMap::new();
+        for v in right {
+            *counts.entry(v).or_default() += 1;
+        }
+        left.iter()
+            .map(|&v| i64::from(v) * counts.get(&v).copied().unwrap_or(0))
+            .sum::<i64>()
+            .answer()
     }
 
-    /// Official sample tests.
-    fn tests(&self) -> Vec<SampleTest> {
-        vec![SampleTest::new(
+    const EXPECTED: Expected = Expected::both(1_151_792, 21_790_168);
+
+    fn samples() -> Vec<SampleTest> {
+        vec![SampleTest::both(
             "Official sample",
             "\
 3   4
@@ -43,50 +62,6 @@ impl Day for Day01 {
             31_i64,
         )]
     }
-
-    /// Total distance between sorted left/right lists.
-    fn part1(&self, input: &str) -> Option<Answer> {
-        let (mut left, mut right) = Self::parse_input(input);
-        left.sort_unstable();
-        right.sort_unstable();
-        let sum: i64 = left
-            .into_iter()
-            .zip(right)
-            .map(|(a, b)| (a - b).unsigned_abs() as i64)
-            .sum();
-        Some(sum.into())
-    }
-
-    /// Similarity score: sum of left IDs weighted by right-side frequency.
-    fn part2(&self, input: &str) -> Option<Answer> {
-        let (left, right) = Self::parse_input(input);
-        let mut counts: HashMap<i32, i64> = HashMap::new();
-        for v in right {
-            *counts.entry(v).or_default() += 1;
-        }
-        let score: i64 = left
-            .into_iter()
-            .map(|v| i64::from(v) * counts.get(&v).copied().unwrap_or(0))
-            .sum();
-        Some(score.into())
-    }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn sample_parts() {
-        let day = Day01;
-        let sample = "\
-3   4
-4   3
-2   5
-1   3
-3   9
-3   3";
-        assert_eq!(day.part1(sample), Some(Answer::I64(11)));
-        assert_eq!(day.part2(sample), Some(Answer::I64(31)));
-    }
-}
+impl AutoParse for Day01 {}

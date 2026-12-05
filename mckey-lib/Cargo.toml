@@ -6,3 +6,8 @@ description = "Reusable Advent of Code helpers: puzzle runner, parsing, geometry
 
 [dependencies]
 aoc-parse = "0.2.18"
+mckey-parse-derive = { path = "../mckey-parse-derive" }
+regex = "1"
+
+[dev-dependencies]
+trybuild = "1"

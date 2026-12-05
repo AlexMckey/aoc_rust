@@ -7,22 +7,40 @@
 //! cargo run -- 2024          # all days of 2024
 //! cargo run -- 1             # day 1 of the default year
 //! cargo run -- 2024 1        # day 1 of 2024
+//! cargo run -- --ask         # prompt year/day in the console (IDE-friendly)
 //! cargo run -- --help
 //! ```
 
 mod year2024;
+mod year2026;
 
-use mckey_lib::{run_year, Day, DayRunner};
+use mckey_lib::{
+    DayRegistration, DayRunner, TrackingAllocator, for_day, for_year, registered_years, run_year,
+};
 use std::env;
+use std::io::{self, Write};
 use std::process::ExitCode;
 
+/// Tracks live/peak heap so day reports can show memory usage.
+#[global_allocator]
+static GLOBAL: TrackingAllocator = TrackingAllocator;
+
 /// Default year when only a day number is given (or no args).
-const DEFAULT_YEAR: u32 = 2024;
+const DEFAULT_YEAR: u32 = 2026;
+
+/// All registered solutions from linked year modules.
+fn all_registrations() -> Vec<DayRegistration> {
+    let mut regs = year2024::registrations();
+    regs.extend(year2026::registrations());
+    regs
+}
 
 /// CLI mode selected from arguments.
 enum Mode {
     /// Print usage text.
     Help,
+    /// Ask year/day interactively on stdin (for IDE run configs).
+    Ask,
     /// Run every registered day for `year`.
     Year { year: u32 },
     /// Run all registered solutions for `year`/`day` (including alts).
@@ -36,6 +54,13 @@ fn main() -> ExitCode {
             print_usage();
             ExitCode::SUCCESS
         }
+        Ok(Mode::Ask) => match ask_year_day() {
+            Ok((year, day)) => run_day_mode(year, day),
+            Err(msg) => {
+                eprintln!("error: {msg}");
+                ExitCode::FAILURE
+            }
+        },
         Ok(Mode::Year { year }) => run_year_mode(year),
         Ok(Mode::Day { year, day }) => run_day_mode(year, day),
         Err(msg) => {
@@ -52,11 +77,26 @@ fn parse_args(args: Vec<String>) -> Result<Mode, String> {
     if args.iter().any(|a| a == "-h" || a == "--help") {
         return Ok(Mode::Help);
     }
+    if args.iter().any(|a| a == "-i" || a == "--ask") {
+        return Ok(Mode::Ask);
+    }
+
+    // JetBrains `$Prompt$` is not expanded in Cargo Command configs — detect leftovers.
+    if args
+        .iter()
+        .any(|a| a.contains("$Prompt") || a.contains("$prompt"))
+    {
+        return Err(
+            "got unexpanded JetBrains $Prompt$ in argv (Cargo Command does not expand it).\n\
+             Use:  cargo run -- --ask\n\
+             Or run config \"AoC Day ask\", or ▶ on `fn run` in the day file.\n\
+             Run → Edit Configurations… → delete old \"AoC Day\" if it still has $Prompt$."
+                .into(),
+        );
+    }
 
     match args.as_slice() {
-        [] => Ok(Mode::Year {
-            year: DEFAULT_YEAR,
-        }),
+        [] => Ok(Mode::Year { year: DEFAULT_YEAR }),
         [only] => {
             let n = parse_u32(only, "argument")?;
             if is_year(n) {
@@ -83,8 +123,85 @@ fn parse_args(args: Vec<String>) -> Result<Mode, String> {
             }
             Ok(Mode::Day { year, day })
         }
-        _ => Err("too many arguments".into()),
+        other => Err(format!(
+            "too many arguments: {other:?}\n\
+             Usage: cargo run -- [<year>] [<day>] | --ask\n\
+             If you see $Prompt$ here, fix/delete the IDE run configuration."
+        )),
     }
+}
+
+/// Interactive year/day selection (stdin). Empty year → [`DEFAULT_YEAR`].
+fn ask_year_day() -> Result<(u32, u32), String> {
+    let all = all_registrations();
+    let years = registered_years(&all);
+    let years_hint = if years.is_empty() {
+        format!("{DEFAULT_YEAR}")
+    } else {
+        years
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+
+    let year = {
+        let line = prompt(&format!(
+            "Year [{DEFAULT_YEAR}] (registered: {years_hint}): "
+        ))?;
+        if line.is_empty() {
+            DEFAULT_YEAR
+        } else {
+            let y = parse_u32(&line, "year")?;
+            if !is_year(y) {
+                return Err(format!("invalid year {y} (expected 2015..=2099)"));
+            }
+            y
+        }
+    };
+
+    let registered_days: Vec<u32> = {
+        let mut d: Vec<u32> = for_year(&all, year).iter().map(|r| r.meta.day).collect();
+        d.sort_unstable();
+        d.dedup();
+        d
+    };
+    let days_hint = if registered_days.is_empty() {
+        "none".to_string()
+    } else {
+        registered_days
+            .iter()
+            .map(|d| format!("{d:02}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+
+    let day = {
+        let line = prompt(&format!("Day (1-25), registered: {days_hint}: "))?;
+        if line.is_empty() {
+            return Err("day is required".into());
+        }
+        let d = parse_u32(&line, "day")?;
+        if !is_day(d) {
+            return Err(format!("invalid day {d} (expected 1..=25)"));
+        }
+        d
+    };
+
+    Ok((year, day))
+}
+
+/// Prints `message`, reads one line from stdin, trims it.
+fn prompt(message: &str) -> Result<String, String> {
+    print!("{message}");
+    io::stdout()
+        .flush()
+        .map_err(|e| format!("stdout flush: {e}"))?;
+    let mut line = String::new();
+    io::stdin()
+        .read_line(&mut line)
+        .map_err(|e| format!("stdin read: {e}"))?;
+    Ok(line.trim().to_string())
 }
 
 /// Parses a decimal `u32` argument with a field name for errors.
@@ -98,18 +215,24 @@ fn is_year(n: u32) -> bool {
     (2015..=2099).contains(&n)
 }
 
-/// Returns true for valid AoC day numbers.
+/// Returns true for valid AoC day numbers (calendar slot; count of solutions is free).
 fn is_day(n: u32) -> bool {
-    (1..=25).contains(&n)
+    (0..=25).contains(&n)
 }
 
 /// Prints CLI help.
 fn print_usage() {
-    let years = available_years()
+    let all = all_registrations();
+    let years = registered_years(&all)
         .iter()
         .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join(", ");
+    let years = if years.is_empty() {
+        "(none linked)".to_string()
+    } else {
+        years
+    };
     println!(
         "\
 Advent of Code (Rust)
@@ -119,6 +242,7 @@ Usage:
   cargo run -- <year>
   cargo run -- <day>
   cargo run -- <year> <day>
+  cargo run -- --ask | -i     # interactive year/day (IDE run config)
   cargo run -- --help
 
   .\\cli\\run.bat [year] [day]
@@ -130,82 +254,54 @@ Examples:
   cargo run -- 2024      # all days of 2024
   cargo run -- 1         # day 1 of {DEFAULT_YEAR}
   cargo run -- 2024 1    # day 1 of 2024
+  cargo run -- --ask     # prompt in console
 
 Registered years: {years}
 Default year: {DEFAULT_YEAR}"
     );
 }
 
-/// Years that currently have registered solutions.
-fn available_years() -> &'static [u32] {
-    &[2024]
-}
-
-/// Builds the list of day solutions for a year.
-fn days_for_year(year: u32) -> Result<Vec<Box<dyn Day>>, String> {
-    match year {
-        2024 => Ok(year2024::all_days()),
-        other => Err(format!(
-            "no solutions registered for year {other} (available: {:?})",
-            available_years()
-        )),
-    }
-}
-
-/// Runs the full-year summary table.
+/// Runs the full-year summary table (real input only; no sample battery).
 fn run_year_mode(year: u32) -> ExitCode {
-    match days_for_year(year) {
-        Ok(days) if days.is_empty() => {
-            eprintln!("error: year {year} has no registered days");
-            ExitCode::FAILURE
-        }
-        Ok(days) => {
-            let refs: Vec<&dyn Day> = days.iter().map(|d| d.as_ref()).collect();
-            run_year(year, &refs);
-            ExitCode::SUCCESS
-        }
-        Err(msg) => {
-            eprintln!("error: {msg}");
-            ExitCode::FAILURE
-        }
+    let all = all_registrations();
+    let days = for_year(&all, year);
+    if days.is_empty() {
+        let available = registered_years(&all);
+        eprintln!("error: no solutions registered for year {year} (available: {available:?})");
+        return ExitCode::FAILURE;
     }
+    run_year(year, &days);
+    ExitCode::SUCCESS
 }
 
-/// Runs one calendar day (all alts for that day number).
+/// Runs one calendar day (all alts for that day number): samples display + real.
 fn run_day_mode(year: u32, day: u32) -> ExitCode {
-    let days = match days_for_year(year) {
-        Ok(d) => d,
-        Err(msg) => {
-            eprintln!("error: {msg}");
-            return ExitCode::FAILURE;
-        }
-    };
-
-    let matched: Vec<&dyn Day> = days
-        .iter()
-        .map(|d| d.as_ref())
-        .filter(|d| d.meta().day == day)
-        .collect();
+    let all = all_registrations();
+    let matched = for_day(&all, year, day);
 
     if matched.is_empty() {
         eprintln!("error: no solution registered for {year} day {day:02}");
-        let available: Vec<String> = days
+        let available: Vec<String> = for_year(&all, year)
             .iter()
-            .map(|d| {
-                let m = d.meta();
-                match m.alt {
-                    Some(alt) => format!("{:02}({alt})", m.day),
-                    None => format!("{:02}", m.day),
-                }
+            .map(|r| match r.meta.alt {
+                Some(alt) => format!("{:02}({alt})", r.meta.day),
+                None => format!("{:02}", r.meta.day),
             })
             .collect();
-        eprintln!("registered days: {}", available.join(", "));
+        if available.is_empty() {
+            eprintln!(
+                "no days registered for {year} (available years: {:?})",
+                registered_years(&all)
+            );
+        } else {
+            eprintln!("registered days: {}", available.join(", "));
+        }
         return ExitCode::FAILURE;
     }
 
     let runner = DayRunner::new();
-    for solution in matched {
-        runner.run_and_print(solution);
+    for reg in matched {
+        runner.run_and_print(reg);
         println!();
     }
     ExitCode::SUCCESS

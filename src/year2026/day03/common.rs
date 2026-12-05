@@ -1,0 +1,62 @@
+//! Shared samples for Day 03 solutions.
+
+use mckey_lib::SampleTest;
+
+pub(super) fn sample_tests() -> Vec<SampleTest> {
+    vec![
+        SampleTest::new(
+            "Test1",
+            ".#..#\n.....\n.....\n.#..#\n.....",
+            Some(1),
+            None::<i32>,
+        ),
+        SampleTest::new(
+            "Test2",
+            "#.###\n.##.#\n##.##\n.#.#.\n.##.#",
+            Some(1),
+            Some(5),
+        ),
+        SampleTest::new(
+            "Test3",
+            "#...#\n.....\n..#.#\n.....\n#.#.#",
+            Some(2),
+            None::<i32>,
+        ),
+        SampleTest::new(
+            "Test4",
+            ".##..\n.##.#\n.....\n#.##.\n..##.",
+            Some(2),
+            None::<i32>,
+        ),
+        SampleTest::new(
+            "Test5",
+            "#.#.#\n.....\n#.#.#\n.....\n#.#.#",
+            Some(5),
+            Some(6),
+        ),
+        SampleTest::new(
+            "Test6",
+            "#####\n#####\n#####\n#####\n#####",
+            Some(30),
+            None::<i32>,
+        ),
+        SampleTest::new(
+            "Test7",
+            ".#...\n....#\n.....\n#....\n...#.",
+            None::<i32>,
+            Some(1),
+        ),
+        SampleTest::new(
+            "Test8",
+            "....#..\n.......\n#......\n.......\n......#\n.......\n..#....",
+            None::<i32>,
+            Some(1),
+        ),
+        SampleTest::new(
+            "Test9",
+            "#######\n#######\n#######\n#######\n#######\n#######\n#######",
+            None::<i32>,
+            Some(196),
+        ),
+    ]
+}

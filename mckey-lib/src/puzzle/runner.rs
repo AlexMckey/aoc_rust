@@ -1,12 +1,11 @@
 //! Day and year runners.
 
-use super::day::Day;
+use super::day::{DayRegistration, SolveOutcome};
 use super::loader::FileLoader;
 use super::measure::measure;
 use super::output::OutputFormatter;
-use super::result::{Answer, PartResult, RunResult, TestRunResult};
+use super::result::{PartResult, RunResult, TestRunResult};
 use super::status::{SolError, Status};
-use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// Runs individual days and entire years.
 pub struct DayRunner {
@@ -32,139 +31,130 @@ impl DayRunner {
         Self { loader }
     }
 
-    /// Runs a day (samples + real input) without printing.
-    pub fn run(&self, day: &dyn Day) -> RunResult {
-        let meta = day.meta();
+    /// Runs a day (samples for display + real input) without printing.
+    pub fn run(&self, reg: &DayRegistration) -> RunResult {
+        self.run_with_options(reg, true)
+    }
+
+    /// Runs only real input (no sample battery) — year summary.
+    pub fn run_real_only(&self, reg: &DayRegistration) -> RunResult {
+        self.run_with_options(reg, false)
+    }
+
+    /// Runs a day (samples for display + real) and prints the formatted report.
+    ///
+    /// Used by IDE [`super::day::run`] and CLI single-day mode.
+    pub fn run_and_print(&self, reg: &DayRegistration) -> RunResult {
+        let result = self.run(reg);
+        OutputFormatter::print_day_result(&result);
+        result
+    }
+
+    fn run_with_options(&self, reg: &DayRegistration, run_samples: bool) -> RunResult {
+        let meta = reg.meta;
+
+        let test_results = if run_samples {
+            (reg.samples)()
+                .into_iter()
+                .map(|test| {
+                    let solve = (reg.solve)(&test.input);
+                    TestRunResult {
+                        part1: PartResult::from_phase(1, &solve.part1, test.expected_part1.clone()),
+                        part2: PartResult::from_phase(2, &solve.part2, test.expected_part2.clone()),
+                        parse: solve.parse,
+                        test,
+                    }
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
 
         let (input_result, load_measurement) =
             measure(|| self.loader.load_input(meta.year, meta.day));
 
-        let test_results = day
-            .tests()
-            .into_iter()
-            .map(|test| {
-                let part1 = Self::run_part(day, 1, &test.input, test.expected_part1.clone());
-                let part2 = Self::run_part(day, 2, &test.input, test.expected_part2.clone());
-                TestRunResult {
-                    test,
-                    part1,
-                    part2,
-                }
-            })
-            .collect();
-
-        let real_results = match input_result {
+        let (real_solve, real_results, load_error) = match input_result {
             Ok(input) => {
-                let expected = day.expected();
-                vec![
-                    Self::run_part(day, 1, &input, expected.part1),
-                    Self::run_part(day, 2, &input, expected.part2),
-                ]
+                let expected = reg.expected.clone();
+                let solve = (reg.solve)(&input);
+                let real_results = vec![
+                    PartResult::from_phase(1, &solve.part1, expected.part1),
+                    PartResult::from_phase(2, &solve.part2, expected.part2),
+                ];
+                (Some(solve), real_results, None)
             }
-            Err(err) => vec![
-                PartResult {
-                    part: 1,
+            Err(err) => {
+                let message = err.to_string();
+                let error = Some(SolError::Runtime {
+                    message: message.clone(),
+                });
+                let failed = |part: u8| PartResult {
+                    part,
                     result: None,
-                    expected: day.expected().part1,
+                    expected: None,
                     status: Status::Error,
-                    error: Some(SolError::Runtime {
-                        message: err.to_string(),
-                    }),
+                    error: error.clone(),
                     time_ms: 0,
                     memory_mb: 0.0,
-                },
-                PartResult {
-                    part: 2,
-                    result: None,
-                    expected: day.expected().part2,
-                    status: Status::Error,
-                    error: Some(SolError::Runtime {
-                        message: err.to_string(),
-                    }),
-                    time_ms: 0,
-                    memory_mb: 0.0,
-                },
-            ],
+                };
+                (None, vec![failed(1), failed(2)], Some(message))
+            }
         };
 
         RunResult {
             day: meta,
             test_results,
+            real_solve,
             real_results,
             load_measurement,
-        }
-    }
-
-    /// Runs a day and prints the formatted report.
-    pub fn run_and_print(&self, day: &dyn Day) -> RunResult {
-        let result = self.run(day);
-        OutputFormatter::print_day_result(&result);
-        result
-    }
-
-    /// Runs one part with panic isolation and status checks.
-    fn run_part(
-        day: &dyn Day,
-        part: u8,
-        input: &str,
-        expected: Option<Answer>,
-    ) -> PartResult {
-        let (outcome, measurement) = measure(|| {
-            catch_unwind(AssertUnwindSafe(|| match part {
-                1 => day.part1(input),
-                2 => day.part2(input),
-                _ => None,
-            }))
-        });
-
-        match outcome {
-            Ok(result) => {
-                let status = match (&result, &expected) {
-                    (None, _) => Status::Unsolved,
-                    (Some(_), None) => Status::Verified,
-                    (Some(got), Some(exp)) if got == exp => Status::Verified,
-                    (Some(_), Some(_)) => Status::Failed,
-                };
-                PartResult {
-                    part,
-                    result,
-                    expected,
-                    status,
-                    error: None,
-                    time_ms: measurement.time_ms,
-                    memory_mb: measurement.memory_mb,
-                }
-            }
-            Err(payload) => {
-                let message = panic_message(payload);
-                PartResult {
-                    part,
-                    result: None,
-                    expected,
-                    status: Status::Error,
-                    error: Some(SolError::Runtime { message }),
-                    time_ms: measurement.time_ms,
-                    memory_mb: measurement.memory_mb,
-                }
-            }
+            load_error,
         }
     }
 }
 
-/// Runs all days for a year and prints the summary table.
-pub fn run_year(year: u32, days: &[&dyn Day]) {
+/// Runs all given day registrations (real input only) and prints the year summary.
+pub fn run_year(year: u32, regs: &[&DayRegistration]) {
     let runner = DayRunner::new();
-    let results: Vec<RunResult> = days.iter().map(|d| runner.run(*d)).collect();
+    let results: Vec<RunResult> = regs.iter().map(|r| runner.run_real_only(r)).collect();
     OutputFormatter::print_year_summary(year, &results);
 }
 
-/// Extracts a readable message from a panic payload.
-fn panic_message(payload: Box<dyn std::any::Any + Send>) -> String {
-    if let Some(s) = payload.downcast_ref::<&str>() {
-        (*s).to_string()
-    } else if let Some(s) = payload.downcast_ref::<String>() {
-        s.clone()
-    } else {
-        "unknown panic".to_string()
+/// Asserts that every sample from the registration matches part1 / part2.
+pub fn assert_registration_samples(reg: &DayRegistration) {
+    let label = reg.meta.label();
+
+    for test in (reg.samples)() {
+        let solve: SolveOutcome = (reg.solve)(&test.input);
+        if let Some(err) = &solve.parse.error {
+            panic!("{label} sample \"{}\" parse error: {err:?}", test.name);
+        }
+        if let Some(expected) = &test.expected_part1 {
+            assert_eq!(
+                solve.part1.result.as_ref(),
+                Some(expected),
+                "{label} sample \"{}\" part1",
+                test.name
+            );
+            assert!(
+                solve.part1.error.is_none(),
+                "{label} sample \"{}\" part1 error: {:?}",
+                test.name,
+                solve.part1.error
+            );
+        }
+        if let Some(expected) = &test.expected_part2 {
+            assert_eq!(
+                solve.part2.result.as_ref(),
+                Some(expected),
+                "{label} sample \"{}\" part2",
+                test.name
+            );
+            assert!(
+                solve.part2.error.is_none(),
+                "{label} sample \"{}\" part2 error: {:?}",
+                test.name,
+                solve.part2.error
+            );
+        }
     }
 }
