@@ -54,13 +54,18 @@ impl DayMeta {
 /// Const-friendly expected answers for the real input (`Solution::EXPECTED`).
 ///
 /// Use [`Expected::NONE`] while unsolved; set `Some(n)` after you know the answer.
-/// Values are `i64` (covers typical AoC numeric answers).
+/// Numeric answers are `i64`. A text answer (coordinates, a short string) overrides
+/// the number for that part via [`Expected::part2_text`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Expected {
     /// Expected part 1 answer (`None` = not set).
     pub part1: Option<i64>,
     /// Expected part 2 answer (`None` = not set).
     pub part2: Option<i64>,
+    /// Text form of part 1. When set, replaces [`part1`](Self::part1).
+    pub part1_text: Option<&'static str>,
+    /// Text form of part 2. When set, replaces [`part2`](Self::part2).
+    pub part2_text: Option<&'static str>,
 }
 
 impl Expected {
@@ -68,22 +73,40 @@ impl Expected {
     pub const NONE: Self = Self {
         part1: None,
         part2: None,
+        part1_text: None,
+        part2_text: None,
     };
 
-    /// Both parts known.
+    /// Both parts known as numbers.
     pub const fn both(part1: i64, part2: i64) -> Self {
         Self {
             part1: Some(part1),
             part2: Some(part2),
+            part1_text: None,
+            part2_text: None,
+        }
+    }
+
+    /// Part 1 is a number, part 2 is text (`"31,40"`).
+    pub const fn part2_text(part1: i64, part2: &'static str) -> Self {
+        Self {
+            part1: Some(part1),
+            part2: None,
+            part1_text: None,
+            part2_text: Some(part2),
         }
     }
 
     /// Converts to runtime [`ExpectedResult`] for comparisons.
     pub fn to_result(self) -> ExpectedResult {
         ExpectedResult {
-            part1: self.part1.map(Answer::from),
-            part2: self.part2.map(Answer::from),
+            part1: Self::answer(self.part1_text, self.part1),
+            part2: Self::answer(self.part2_text, self.part2),
         }
+    }
+
+    fn answer(text: Option<&str>, number: Option<i64>) -> Option<Answer> {
+        text.map(Answer::from).or_else(|| number.map(Answer::from))
     }
 }
 
