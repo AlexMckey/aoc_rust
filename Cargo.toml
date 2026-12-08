@@ -12,3 +12,6 @@ aoc-parse = "0.2.18"
 mckey-lib = { path = "mckey-lib" }
 regex = "1"
 itertools = "0.15.0"
+num-rational = { version = "0.4.2", features = ["num-bigint"] }
+num-bigint = "0.4.8"
+num-traits = "0.2.19"

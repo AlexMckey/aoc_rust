@@ -9,10 +9,11 @@ mod day03;
 mod day04;
 mod day05;
 mod day06;
+mod day07;
 
 use mckey_lib::{DayRegistration, entry};
 
-/// All 2024 solutions (primary + alts), in display order.
+/// All 2026 solutions (primary + alts), in display order.
 pub fn registrations() -> Vec<DayRegistration> {
     vec![
         entry::<day00::Day00>(),
@@ -23,5 +24,6 @@ pub fn registrations() -> Vec<DayRegistration> {
         entry::<day04::Day04>(),
         entry::<day05::Day05>(),
         entry::<day06::Day06>(),
+        entry::<day07::Day07>(),
     ]
 }
