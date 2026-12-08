@@ -55,7 +55,7 @@ impl DayMeta {
 ///
 /// Use [`Expected::NONE`] while unsolved; set `Some(n)` after you know the answer.
 /// Numeric answers are `i64`. A text answer (coordinates, a short string) overrides
-/// the number for that part via [`Expected::part2_text`].
+/// the number for that part via [`Expected::text`] and [`Expected::part2_text`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Expected {
     /// Expected part 1 answer (`None` = not set).
@@ -84,6 +84,16 @@ impl Expected {
             part2: Some(part2),
             part1_text: None,
             part2_text: None,
+        }
+    }
+
+    /// Both parts known as text (`"10364,15127"`, `"dceacbed"`).
+    pub const fn text(part1: &'static str, part2: &'static str) -> Self {
+        Self {
+            part1: None,
+            part2: None,
+            part1_text: Some(part1),
+            part2_text: Some(part2),
         }
     }
 
