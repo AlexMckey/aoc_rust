@@ -12,6 +12,7 @@ mod day06;
 mod day07;
 mod day08;
 mod day09;
+mod day10;
 
 use mckey_lib::{DayRegistration, entry};
 
@@ -29,5 +30,6 @@ pub fn registrations() -> Vec<DayRegistration> {
         entry::<day07::Day07>(),
         entry::<day08::Day08>(),
         entry::<day09::Day09>(),
+        entry::<day10::Day10>(),
     ]
 }
